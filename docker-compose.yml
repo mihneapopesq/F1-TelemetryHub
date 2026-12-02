@@ -29,6 +29,22 @@ services:
     deploy:
       replicas: 1
 
+  api-core:
+    image: f1-api-core:latest
+    environment:
+      DATABASE_URL: postgresql://f1_user:f1_password@postgres:5432/f1_telemetry
+      KEYCLOAK_URL: http://keycloak:8080
+      KEYCLOAK_REALM: f1-telemetry
+    ports:
+      - "8000:8000"
+    networks:
+      - db-net
+      - sso-net
+    deploy:
+      replicas: 2
+      restart_policy:
+        condition: on-failure
+
 volumes:
   pg_data:
 

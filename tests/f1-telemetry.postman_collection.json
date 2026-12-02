@@ -1,0 +1,77 @@
+{
+  "info": {
+    "name": "F1-TelemetryHub API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "base_url", "value": "http://127.0.0.1:8000" },
+    { "key": "keycloak_url", "value": "http://127.0.0.1:8080/realms/f1-telemetry/protocol/openid-connect/token" },
+    { "key": "admin_token", "value": "" },
+    { "key": "mech_token", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "1. Login Admin",
+      "event": [{
+        "listen": "test",
+        "script": { "exec": ["pm.collectionVariables.set('admin_token', pm.response.json().access_token);", "pm.test('Status 200', () => pm.response.to.have.status(200));"] }
+      }],
+      "request": {
+        "method": "POST",
+        "url": "{{keycloak_url}}",
+        "body": { "mode": "urlencoded", "urlencoded": [
+          { "key": "client_id", "value": "f1-api" },
+          { "key": "username", "value": "admin" },
+          { "key": "password", "value": "password" },
+          { "key": "grant_type", "value": "password" }
+        ]}
+      }
+    },
+    {
+      "name": "2. Login Mechanic",
+      "event": [{
+        "listen": "test",
+        "script": { "exec": ["pm.collectionVariables.set('mech_token', pm.response.json().access_token);", "pm.test('Status 200', () => pm.response.to.have.status(200));"] }
+      }],
+      "request": {
+        "method": "POST",
+        "url": "{{keycloak_url}}",
+        "body": { "mode": "urlencoded", "urlencoded": [
+          { "key": "client_id", "value": "f1-api" },
+          { "key": "username", "value": "mechanic" },
+          { "key": "password", "value": "password" },
+          { "key": "grant_type", "value": "password" }
+        ]}
+      }
+    },
+    {
+      "name": "3. GET Sessions (Admin)",
+      "event": [{ "listen": "test", "script": { "exec": ["pm.test('Status 200', () => pm.response.to.have.status(200));"] } }],
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{admin_token}}" }],
+        "url": "{{base_url}}/sessions/"
+      }
+    },
+    {
+      "name": "4. POST Session (Mechanic -> 403 RBAC)",
+      "event": [{ "listen": "test", "script": { "exec": ["pm.test('RBAC 403', () => pm.response.to.have.status(403));"] } }],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Authorization", "value": "Bearer {{mech_token}}" }, { "key": "Content-Type", "value": "application/json" }],
+        "url": "{{base_url}}/sessions/",
+        "body": { "mode": "raw", "raw": "{\"name\":\"Spa GP\",\"track\":\"Spa\"}" }
+      }
+    },
+    {
+      "name": "5. POST Telemetry (Mechanic -> 201)",
+      "event": [{ "listen": "test", "script": { "exec": ["pm.test('Status 201', () => pm.response.to.have.status(201));"] } }],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Authorization", "value": "Bearer {{mech_token}}" }, { "key": "Content-Type", "value": "application/json" }],
+        "url": "{{base_url}}/telemetry/",
+        "body": { "mode": "raw", "raw": "{\"session_id\":1,\"car_number\":16,\"speed\":310.0,\"rpm\":11500,\"gear\":7,\"engine_temp\":95.0,\"tire_wear\":15.0}" }
+      }
+    }
+  ]
+}
